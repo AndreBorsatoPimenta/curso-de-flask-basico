@@ -1,7 +1,5 @@
-# curso flask 
-
-## Flask web app basico
-# Bibliotecas ultilizadas:
+# Flask web app basico
+## Bibliotecas ultilizadas:
 1. Flask
 2. render_template
 3. request
@@ -91,6 +89,7 @@ app.run()
 <!-- código bonus -->
 ### Finalizaçao:
 <!-- código da parte HTML -->
+```python
     <thead>
         <tr>
             <th>Nome</th>
@@ -128,9 +127,11 @@ app.run()
         return render_template('lista.html', titulo='Jogos', jogos=lista)
 
     app.run()
+    ```
 <!-- código da parte python -->
 ### Definindo segundas rotas
 * segunda rota de criaçao definida:
+  ```python
     "@app.route('/novo')
     def novo():
     return render_template('novo.html', titulo='Novo Jogo')"
@@ -169,6 +170,7 @@ app.run()
     jogo = Jogo(nome, categoria, console)
     lista.append(jogo)
     return render_template('lista.html', titulo='Jogos', jogos=lista)"
+    ```
 <!-- código da parte python -->
 ### Corrigindo algumas coisas do codigo:
     1. Mudança dentro da rota de criar para permitir metodo POST: "@app.route('/criar', methods=['POST',])"
@@ -178,7 +180,8 @@ app.run()
          def index():
          return render_template('lista.html', titulo='Jogos', jogos=lista)"
 ### rezumindo:
-<!-- código da parte HTML -->
+```
+   ==código da parte HTML==
 "    inicio do html...
 
     <form action="/criar" method="post">
@@ -200,8 +203,8 @@ app.run()
         </form>
 
     final do html..."
-<!-- código da parte HTML -->
-<!-- código da parte python -->
+  ==código da parte HTML==
+  ==código da parte python==
     "from flask import Flask, render_template, request
 
     class Jogo:
@@ -236,6 +239,7 @@ app.run()
 
         app.run(debug=True)"
 <!-- código da parte python -->
+```
 ### compactanto codigo HTML:
 ```python
     <!DOCTYPE html>
@@ -257,8 +261,10 @@ app.run()
     </div>
     </body>
     </html>
+```
 Mudança nos HTML antigos:
 Lista:
+```python
     "{% extends "template.html" %}
     {% block conteudo %}
             <table class="table table-striped table-responsive table-bordered">
@@ -281,7 +287,9 @@ Lista:
                 </tbody>
             </table>
     {% endblock %}"
+```
 Novo:
+```python
     "{% extends "template.html" %}
     {% block conteudo %}
         <form action="/criar" method="post">
@@ -302,10 +310,11 @@ Novo:
             </fieldset>
         </form>
     {% endblock %}"
+```
 * URL dinamicas:
     "<link rel="stylesheet" href="{{ url_for('static', filename='bootstrap.css') }}">"
     ""url for()" procura o local do arquivo"
-```
+
 ### URL dinamicas:
     "<link rel="stylesheet" href="{{ url_for('static', filename='bootstrap.css') }}">"
     ""url for()" procura o local do arquivo"
@@ -396,4 +405,111 @@ app.secret_key = 'alura'
 
     app.run(debug=True)
 ```
-## flask web app avançado
+## Modulo 6
+
+### criando metodo pra authenticar criaçao de "objetos"
+
+* criar uma nova rota redirecionando na hora que for criar/editar/deletar para confirmação se o user esta logado:
+```Python
+@app.route('/novo')
+def novo():
+    if 'usuario_logado' not in session or session['Usuario_Logado'] == None:
+        return redirect('/login?proxima=novo')
+    return render_template('novo.html', titulo='Novo Jogo')
+    #======
+@app.route('/login')
+def login():
+    proxima = request.args.get('proxima')
+return render_template('login.html', proxima=proxima)
+```
+* adicionando esse input "secreto" na tela de login para melhor redirecionamento:
+    * <"input type="hidden" name="proxima" value="{{ proxima }}"">
+
+* com o complemento para o redirecionamento correto:
+```python
+proxima_pagina = request.form['proxima']
+return redirect('/{}'.format(proxima_pagina))
+```
+### mais URLs dinamicas
+
+* para as URLs ficarem mais dinamicas importaremos a biblioteca "url" atualisando a area de return das rotas de sequinte forma]
+
+    * Linha 34:
+    ```python
+        return redirect(url_for(''index))
+    ```
+    * Linha 50:
+    ```python
+        return redirect(url_for('login'))
+    ```
+    * Linha 56:
+    ```python
+        return redirect(url_for('index'))
+    ```
+    * Linha 24:
+    ```python
+        @app.route('/autenticar', methods=['POST'])
+        def autenticar():
+            if 'alohomora' == request.form['senha']:
+                session['usuario_logado'] = request.form['usuario']
+                flash (session['usuario_logado'] + ' logado com sucesso!')
+                proxima_pagina = request.form['proxima']
+                return redirect(proxima_pagina)
+    ```
+    * Login.HTML linha 23:
+    ```python
+        <form method="POST" action="{{url_for('autenticar')}}">
+    ```
+    * Novo.HTML linha 3:
+    ```python
+        <form action="{{ url_for('criar') }}" method="post">
+    ```
+
+### Criando classe para multiplos usuarios
+
+* criação da classe e suas caracteristicas:
+    ```python
+    class Usuario:
+    def init (self, nome, nickname, senha):
+        self.nome = nome
+        self.nickname = nickname
+        self.senha = senha
+    ```
+
+* atribuição de usuarios:
+    ```python
+        usuario1 = Usuario("Bruno Divino", "BD", "alohomora")
+        usuario2 = Usuario("Camila Ferreira", "Mila", "paozinho")
+        usuario3 = Usuario("Guilherme Louro", "Cake", "python_eh_vida")
+    ```
+
+* definição de "nicks" de usuarios:
+    ```python
+        usuarios = { usuario1.nickname :usuario1, 
+                usuario2.nickname :usuario2,
+                usuario3.nickname :usuario3 }
+    ```
+
+* authenticação de senha de usuarios:
+    ```python
+if request.form['senha'] == usuarios[request.form['usuario']].senha:
+    ```
+* manter seção logada:
+    ```python
+session['usuario_logado'] = usuario.nickname
+    ```
+* authenticação de usuarios:
+    ```python
+        def autenticar():
+            if request.form['usuario'] in usuarios:
+                usuario = usuarios [request.form['usuario']]
+                if request.form['senha'] == usuario.senha:
+                    session['usuario_logado'] = usuario.nickname
+                    flash(usuario.nickname + 'logado com sucesso ')
+                    proxima_pagina = request.form['proxima']
+                    return redirect(proxima_pagina)
+                    
+            else:
+                flash('Usuario não logado')
+                return redirect(url_for('login'))
+    ```
